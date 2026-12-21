@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Stage 1 has the JDK and Maven; none of it reaches production.
-FROM maven:3-eclipse-temurin-21 AS build
+FROM maven:3-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
