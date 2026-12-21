@@ -7,7 +7,7 @@ name = "opskit"
 version = "1.0.0"
 description = "Security gate and Kubernetes ticket triage for the delivery platform"
 requires-python = ">=3.11"
-dependencies = ["PyYAML>=6"]
+dependencies = ["PyYAML>=6.0.4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.9"]
