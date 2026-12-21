@@ -29,8 +29,11 @@ for svc in "$@"; do
   if [[ -n ${SNYK_TOKEN:-} ]]; then
     say "$svc: dependencies (Snyk)"
     # Exit 1 = vulnerabilities found (the gate judges them); 2 and above = the scan broke.
+    # npm: the frontend has only build tools, which Snyk skips by default ("0 dependencies").
+    # They run in CI and produce the shipped files, so they count.
+    args=(); [[ -f apps/$svc/package.json ]] && args=(--dev)
     rc=0
-    (cd "apps/$svc" && snyk test --json-file-output="../../$dir/snyk-deps.json" >/dev/null) || rc=$?
+    (cd "apps/$svc" && snyk test ${args[@]+"${args[@]}"} --json-file-output="../../$dir/snyk-deps.json" >/dev/null) || rc=$?
     [[ $rc -le 1 ]] || { echo "Snyk failed with exit code $rc" >&2; exit "$rc"; }
   else
     echo "Snyk SKIPPED: set SNYK_TOKEN to enable it."

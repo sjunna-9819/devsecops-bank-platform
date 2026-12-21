@@ -53,6 +53,14 @@ The first scan **blocked** the frontend: 4 critical and 2 high CVEs in nginx. `a
 because the official nginx image pins its nginx package. The fix was to build on plain Alpine and
 install its patched nginx. The scan then passed, with no waiver.
 
+Adding Snyk then **blocked** the API: a HIGH vulnerability in Jackson (CVE-2026-142546), five days old,
+that Trivy did not report for the same version. Our code does not use the affected feature, but
+the fix was one line, so patching was cheaper than arguing for a waiver. Upgrading Spring Boot would not
+have helped: its newest release still used the affected version, so `pom.xml` overrides that library.
+
+The frontend "passed" Snyk with 0 dependencies scanned, because Snyk skips development
+dependencies. Always check *how much* a scanner looked at, not only its result.
+
 A policy unit test also found a hole: `not "ALL" in c.securityContext.capabilities.drop` does not fire when the
 field is *missing*, so the least secure containers passed. Test your policies with bad input.
 
