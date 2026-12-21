@@ -1,0 +1,39 @@
+# Reusable: any repository or service gets the same build, scans and gate.
+name: service
+on:
+  workflow_call:
+    inputs:
+      service: { type: string, required: true }
+    secrets:
+      SNYK_TOKEN: { required: false }
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SERVICE: ${{ inputs.service }}
+      TAG: ${{ github.sha }}
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }   # history, for Gitleaks
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.13' }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: env.SNYK_TOKEN != ''
+        with: { distribution: temurin, java-version: '21' }
+      - if: env.SNYK_TOKEN != ''
+        run: npm install -g snyk@1.1310.0
+      - run: make setup
+      - run: scripts/build.sh "$SERVICE"
+      - run: scripts/scan.sh "$SERVICE"
+      - run: docker save -o "$SERVICE.tar" "bank.local/$SERVICE:$TAG"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'image-${{ inputs.service }}', path: '${{ inputs.service }}.tar', retention-days: 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()    # reports matter most when the gate failed
+        with: { name: 'reports-${{ inputs.service }}', path: 'reports/scan-${{ inputs.service }}/' }

@@ -1,0 +1,10 @@
+# The release decision, as reviewable code. Changes need security approval (CODEOWNERS).
+block_at: HIGH              # block fixable findings at this severity or above
+required_tools: [trivy, gitleaks]   # a missing report fails the gate
+max_waiver_days: 30
+waivers: []
+# - id: CVE-2099-0001
+#   reason: vulnerable function is not reachable; fix lands next sprint
+#   owner: payments-team
+#   ticket: SEC-123
+#   expires: 2099-01-01

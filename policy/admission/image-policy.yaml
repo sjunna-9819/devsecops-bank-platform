@@ -1,0 +1,35 @@
+# Runs inside the API server (no extra controller): the last check, which also covers
+# anyone who bypasses the pipeline with kubectl.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: trusted-images
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: images
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).map(c, c.image)
+  validations:
+    - expression: variables.images.all(i, i.startsWith('bank.local/') || i.startsWith('ghcr.io/'))
+      message: Images must come from bank.local/ or ghcr.io/.
+    - expression: variables.images.all(i, !i.endsWith(':latest') && (i.contains('@sha256:') || i.matches('.*/[^/]+:[^/]+$')))
+      message: Images need an explicit tag or digest, and never latest.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: trusted-images
+spec:
+  policyName: trusted-images
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        bank.example.com/enforce-image-policy: "true"

@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated or third-party folders that are never committed"
+paths = ['''(^|/)(\.venv|reports|node_modules|dist|target|\.git)/''']

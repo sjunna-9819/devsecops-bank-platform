@@ -1,0 +1,54 @@
+name: deploy
+# Promotion: the image built once by ci.yml moves between environments. Nothing is rebuilt.
+on:
+  workflow_dispatch:
+    inputs:
+      environment: { type: choice, options: [dev, prod], required: true }
+      commit: { description: Full commit SHA that ci.yml published, required: true }
+      change: { description: ServiceNow change number (required for prod), required: false }
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency: { group: 'deploy-${{ inputs.environment }}', cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Required reviewers are configured on the GitHub environment: that is the approval step.
+    environment: ${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      TAG: ${{ inputs.commit }}
+      CHANGE: ${{ inputs.change }}
+      LOAD: none
+    steps:
+      - name: Validate the request    # inputs go through env, never into the script text
+        run: |
+          [[ $TAG =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit must be a full SHA"; exit 1; }
+          [[ $ENVIRONMENT != prod || $CHANGE =~ ^CHG[0-9]{7}$ ]] || { echo "::error::prod needs a CHG number"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with: { version: v4.1.3 }
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify signatures, deploy, smoke test
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}   # per environment; prefer cloud OIDC where available
+          SIGNER: https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main
+        run: |
+          umask 077
+          printf '%s' "$KUBECONFIG_DATA" > "$RUNNER_TEMP/kubeconfig"
+          export KUBECONFIG=$RUNNER_TEMP/kubeconfig
+          KUBE_CONTEXT=$(kubectl config current-context)
+          REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}
+          export KUBE_CONTEXT REGISTRY
+          scripts/deploy.sh "$ENVIRONMENT"
+          scripts/smoke.sh

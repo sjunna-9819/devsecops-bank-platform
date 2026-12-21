@@ -1,0 +1,3 @@
+replicas: 2
+pdb: { enabled: true }
+autoscaling: { enabled: true }

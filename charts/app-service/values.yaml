@@ -1,0 +1,31 @@
+# Secure defaults. A team sets only what differs (see deploy/).
+image:
+  repository: ""        # required
+  tag: ""               # used only when digest is empty
+  digest: ""            # sha256:... preferred: a tag can be moved, a digest cannot
+pullSecret: ""
+
+replicas: 1
+port: 8080
+servicePort: 8080
+targetPort: http
+probes:
+  liveness: /healthz
+  readiness: /healthz
+  startupSeconds: 60    # time allowed to start before liveness takes over
+tmpVolume: true         # writable /tmp, because the root filesystem is read-only
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 128Mi }   # no CPU limit: throttling slows apps without protecting memory
+runAsUser: 10001        # ignored on OpenShift, which assigns its own UID
+env: {}
+envFromSecret: ""       # name of an existing Secret; never put secret values here
+
+network:
+  allowFrom: []         # app names that may call this service
+  allowTo: []           # app names this service may call
+  public: false         # also accept traffic from outside the namespace
+
+pdb: { enabled: false }
+autoscaling: { enabled: false, min: 2, max: 5, cpu: 70 }
+openshift: { enabled: false, routeHost: "" }

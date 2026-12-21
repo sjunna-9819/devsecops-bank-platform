@@ -1,0 +1,15 @@
+.venv/
+.docker/
+node_modules/
+dist/
+target/
+reports/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env
+
+# Personal notes, kept local
+docs/interview.md

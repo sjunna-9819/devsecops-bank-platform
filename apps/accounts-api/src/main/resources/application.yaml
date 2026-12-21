@@ -1,0 +1,6 @@
+server:
+  port: 8080
+  shutdown: graceful          # finish in-flight requests during a rolling update
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.probes.enabled: true   # /actuator/health/{liveness,readiness}

@@ -1,0 +1,18 @@
+name: nightly-rescan
+# Code that passed yesterday can fail today, because new CVEs are published daily.
+on:
+  schedule: [{ cron: '30 1 * * *' }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  service:
+    strategy:
+      fail-fast: false
+      matrix: { service: [accounts-api, web] }
+    uses: ./.github/workflows/service.yml
+    with: { service: '${{ matrix.service }}' }
+    secrets:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

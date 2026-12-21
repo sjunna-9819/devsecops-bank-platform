@@ -1,0 +1,3 @@
+10038	FAIL	(Content Security Policy header missing)
+10020	FAIL	(Clickjacking header missing)
+10021	FAIL	(X-Content-Type-Options missing)

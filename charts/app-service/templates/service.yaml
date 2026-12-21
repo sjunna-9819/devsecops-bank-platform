@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "app.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "app.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "app.selector" . | nindent 4 }}
+  ports: [{ name: http, port: {{ .Values.servicePort }}, targetPort: {{ .Values.targetPort }} }]
+{{- if .Values.openshift.enabled }}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "app.labels" . | nindent 4 }}
+spec:
+  {{- with .Values.openshift.routeHost }}
+  host: {{ . }}
+  {{- end }}
+  to: { kind: Service, name: {{ .Release.Name }} }
+  port: { targetPort: http }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+{{- end }}

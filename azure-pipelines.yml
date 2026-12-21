@@ -1,0 +1,41 @@
+# Same stages and scripts as .github/workflows/ci.yml. SNYK_TOKEN comes from a variable
+# group (ideally backed by Azure Key Vault). Azure hides secrets unless they are mapped in env.
+trigger: { branches: { include: [main] } }
+pool: { vmImage: ubuntu-24.04 }
+variables:
+  - group: devsecops-secrets
+  - { name: TAG, value: $(Build.SourceVersion) }
+
+stages:
+  - stage: Check
+    jobs:
+      - job: check
+        steps:
+          - script: make setup check
+  - stage: Build
+    jobs:
+      - job: service
+        strategy:
+          matrix:
+            accounts-api: { SERVICE: accounts-api }
+            web: { SERVICE: web }
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - script: make setup && npm install -g snyk@1.1310.0
+          - script: scripts/build.sh "$SERVICE"
+          - script: scripts/scan.sh "$SERVICE"
+            env: { SNYK_TOKEN: $(SNYK_TOKEN) }
+          - publish: reports
+            artifact: reports-$(SERVICE)
+            condition: always()
+  - stage: Production
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: promote
+        environment: production    # approvals and ServiceNow checks are set on the environment
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - script: echo "Promote $(Build.SourceVersion) with scripts/deploy.sh prod"

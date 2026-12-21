@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bank-dev
+  labels:
+    pod-security.kubernetes.io/enforce: restricted   # built-in admission control
+    bank.example.com/enforce-image-policy: "true"    # opts in to policy/admission/
