@@ -8,7 +8,7 @@ COPY src src
 # Tests run inside the build: an image cannot exist unless its tests passed.
 RUN mvn -B verify
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /src/target/app.jar app.jar
